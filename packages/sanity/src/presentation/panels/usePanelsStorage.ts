@@ -7,9 +7,26 @@ const itemKey = 'presentation/panels'
 
 type StoredPanelsState = Record<string, number[]>
 
-const getStoredItem = () => {
-  // @todo Validate
-  return JSON.parse(localStorage.getItem(itemKey) || '{}') as StoredPanelsState
+const getStoredItem = (): StoredPanelsState => {
+  try {
+    const raw = localStorage.getItem(itemKey)
+    if (raw === null) return {}
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return {}
+    }
+    return parsed as StoredPanelsState
+  } catch {
+    return {}
+  }
+}
+
+const isValidWidths = (value: unknown, expectedLength: number): value is number[] => {
+  return (
+    Array.isArray(value) &&
+    value.length === expectedLength &&
+    value.every((v) => typeof v === 'number' && Number.isFinite(v))
+  )
 }
 const setStoredItem = (data: StoredPanelsState) => {
   localStorage.setItem(itemKey, JSON.stringify(data))
@@ -28,9 +45,11 @@ export function usePanelsStorage(): {
     const get = (panels: PanelElement[]) => {
       const stored = getStoredItem()
       const key = getKeyForPanels(panels)
-      return Array.isArray(stored[key]) && stored[key].some((val) => val === null)
-        ? undefined
-        : stored[key]
+      const value = stored[key]
+      if (!isValidWidths(value, panels.length)) {
+        return undefined
+      }
+      return value
     }
 
     const set = (panels: PanelElement[], widths: number[]) => {
