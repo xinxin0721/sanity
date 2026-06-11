@@ -14,9 +14,11 @@ export function clearLocalStorage() {
     return
   }
 
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i)
-    if (key?.startsWith(keyPrefix)) {
+  // Snapshot keys before mutating — forward index iteration skips entries
+  // when removeItem shifts subsequent indices down.
+  const keys = Object.keys(localStorage)
+  for (const key of keys) {
+    if (key.startsWith(keyPrefix)) {
       localStorage.removeItem(key)
     }
   }
