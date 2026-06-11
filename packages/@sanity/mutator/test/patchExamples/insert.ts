@@ -98,6 +98,38 @@ const examples: PatchExample[] = [
     },
   },
   {
+    name: 'Replace with empty range at start inserts without deleting',
+    before: {
+      scores: [1, 2, 3, 4, 5],
+    },
+    patch: {
+      id: 'a',
+      insert: {
+        replace: 'scores[0:0]',
+        items: ['x'],
+      },
+    },
+    after: {
+      scores: ['x', 1, 2, 3, 4, 5],
+    },
+  },
+  {
+    name: 'Replace with empty range in middle inserts without deleting',
+    before: {
+      scores: [1, 2, 3, 4, 5],
+    },
+    patch: {
+      id: 'a',
+      insert: {
+        replace: 'scores[2:2]',
+        items: ['x'],
+      },
+    },
+    after: {
+      scores: [1, 2, 'x', 3, 4, 5],
+    },
+  },
+  {
     name: 'Replace single object in array',
     before: {
       scores: [{a: 1}, {a: 2}, {a: 3}],
