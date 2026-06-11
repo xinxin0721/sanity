@@ -51,5 +51,70 @@ describe('sessionId', () => {
     const {getHashSessionId: getSessionId} = await import('../sessionId')
     expect(getSessionId()).toBe('12345678901234567890')
     expect(replaceStateSpy).toHaveBeenCalled()
+
+    const url = new URL(replaceStateSpy.mock.calls[0][2] as string)
+    expect(url.hash).toBe('#other=value')
+  })
+
+  describe('does not match similar parameter names', () => {
+    it('does not match "xsid"', async () => {
+      window.location.hash = '#xsid=12345678901234567890'
+
+      const {getHashSessionId: getSessionId} = await import('../sessionId')
+      expect(getSessionId()).toBeUndefined()
+      expect(replaceStateSpy).not.toHaveBeenCalled()
+    })
+
+    it('does not match "mysid"', async () => {
+      window.location.hash = '#mysid=12345678901234567890'
+
+      const {getHashSessionId: getSessionId} = await import('../sessionId')
+      expect(getSessionId()).toBeUndefined()
+      expect(replaceStateSpy).not.toHaveBeenCalled()
+    })
+
+    it('does not match "xsid" as a later parameter', async () => {
+      window.location.hash = '#foo=bar&xsid=12345678901234567890'
+
+      const {getHashSessionId: getSessionId} = await import('../sessionId')
+      expect(getSessionId()).toBeUndefined()
+      expect(replaceStateSpy).not.toHaveBeenCalled()
+    })
+
+    it('extracts real sid and ignores "xsid" in the same hash', async () => {
+      window.location.hash = '#xsid=fakevalue01234567890&sid=12345678901234567890'
+
+      const {getHashSessionId: getSessionId} = await import('../sessionId')
+      expect(getSessionId()).toBe('12345678901234567890')
+    })
+  })
+
+  describe('preserves other hash params after consuming sid', () => {
+    it('preserves params before sid', async () => {
+      window.location.hash = '#before=1&sid=12345678901234567890'
+
+      await import('../sessionId')
+
+      const url = new URL(replaceStateSpy.mock.calls[0][2] as string)
+      expect(url.hash).toBe('#before=1')
+    })
+
+    it('preserves params on both sides of sid', async () => {
+      window.location.hash = '#before=1&sid=12345678901234567890&after=2'
+
+      await import('../sessionId')
+
+      const url = new URL(replaceStateSpy.mock.calls[0][2] as string)
+      expect(url.hash).toBe('#before=1&after=2')
+    })
+
+    it('clears hash entirely when sid is the only parameter', async () => {
+      window.location.hash = '#sid=12345678901234567890'
+
+      await import('../sessionId')
+
+      const url = new URL(replaceStateSpy.mock.calls[0][2] as string)
+      expect(url.hash).toBe('')
+    })
   })
 })
