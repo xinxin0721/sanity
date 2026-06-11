@@ -1,193 +1,127 @@
-import {describe, it} from 'vitest'
+import {render, screen} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {useDocumentVersions} from 'sanity'
+import {beforeEach, describe, expect, it, type Mock, vi} from 'vitest'
 
-describe('confirmDeleteDialog', () => {
-  it.todo('works')
+import {createTestProvider} from '../../../../../test/testUtils/TestProvider'
+import {structureUsEnglishLocaleBundle} from '../../../i18n'
+import {ConfirmDeleteDialog} from '../ConfirmDeleteDialog'
+import {type ReferringDocuments, useReferringDocuments} from '../useReferringDocuments'
+
+vi.mock('../useReferringDocuments', () => ({
+  useReferringDocuments: vi.fn(),
+}))
+
+vi.mock('../ConfirmDeleteDialogBody', () => ({
+  ConfirmDeleteDialogBody: () => <div data-testid="confirm-delete-dialog-body" />,
+}))
+
+vi.mock('../../DocTitle', () => ({
+  DocTitle: () => <span>Test Document</span>,
+}))
+
+vi.mock('sanity', async () => {
+  const sanity = await vi.importActual('sanity')
+  return {
+    ...sanity,
+    useDocumentVersions: vi.fn(),
+  }
 })
-// // eslint-disable-next-line import/no-unassigned-import
-// import React from 'react'
-// import {render, act} from '@testing-library/react'
-// import {ThemeProvider, ToastProvider, studioTheme} from '@sanity/ui'
-// import type {Subject} from 'rxjs'
-// import documentStore from 'part:@sanity/base/datastore/document'
-// import client from 'part:@sanity/base/client'
-// import type {ClientConfig} from '@sanity/client'
-// import {ConfirmDeleteDialog} from '../'
 
-// jest.mock('part:@sanity/base/schema', () => {
-//   const createSchema = jest.requireActual('part:@sanity/base/schema-creator')
-//   return createSchema({
-//     types: [
-//       {
-//         name: 'foo',
-//         title: 'Foo',
-//         type: 'document',
-//         fields: [{name: 'title', type: 'string'}],
-//       },
-//     ],
-//   })
-// })
-// jest.mock('part:@sanity/base/datastore/document', () => {
-//   const actualModule = jest.requireActual('part:@sanity/base/datastore/document').default
-//   const {Subject} = require('rxjs')
-//   const listenQuerySubject = new Subject()
+const mockUseReferringDocuments = useReferringDocuments as Mock<typeof useReferringDocuments>
+const mockUseDocumentVersions = useDocumentVersions as Mock<typeof useDocumentVersions>
 
-//   // partially mock the module
-//   return new Proxy(actualModule, {
-//     get: (target, property) => {
-//       switch (property) {
-//         case 'listenQuery': {
-//           return jest.fn(() => listenQuerySubject)
-//         }
-//         default: {
-//           return target[property]
-//         }
-//       }
-//     },
-//   })
-// })
+const loadedReferringDocuments: ReferringDocuments = {
+  isLoading: false,
+  totalCount: 0,
+  projectIds: [],
+  datasetNames: [],
+  hasUnknownDatasetNames: false,
+  internalReferences: {totalCount: 0, references: []},
+  crossDatasetReferences: {totalCount: 0, references: []},
+}
 
-// jest.mock('part:@sanity/base/client', () => {
-//   const {NEVER, EMPTY, ReplaySubject} = require('rxjs')
-//   const mockConfig: ClientConfig = {
-//     useCdn: false,
-//     projectId: 'mock-project-id',
-//     dataset: 'mock-dataset',
-//     apiVersion: '1',
-//   }
+const loadedVersions = {data: [] as string[], error: null, loading: false}
 
-//   const requestSubject = new ReplaySubject(1)
+describe('ConfirmDeleteDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockUseReferringDocuments.mockReturnValue(loadedReferringDocuments)
+    mockUseDocumentVersions.mockReturnValue(loadedVersions)
+  })
 
-//   const mockClient = {
-//     withConfig: () => mockClient,
-//     constructor: () => mockClient,
-//     config: (config: unknown) => (config ? mockClient : mockConfig),
-//     clone: () => mockClient,
-//     fetch: () => Promise.resolve(null),
-//     request: () => Promise.resolve(null),
-//     observable: {
-//       listen: () => NEVER,
-//       fetch: () => EMPTY,
-//       request: () => {
-//         return requestSubject
-//       },
-//     },
-//     listen: () => NEVER,
-//   }
+  const renderDialog = async (props?: Partial<React.ComponentProps<typeof ConfirmDeleteDialog>>) => {
+    const wrapper = await createTestProvider({resources: [structureUsEnglishLocaleBundle]})
+    return render(
+      <ConfirmDeleteDialog
+        id="test-doc-id"
+        type="testType"
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+        {...props}
+      />,
+      {wrapper},
+    )
+  }
 
-//   return mockClient
-// })
+  it('shows loading and hides confirm button when both references and versions are loading', async () => {
+    mockUseReferringDocuments.mockReturnValue({...loadedReferringDocuments, isLoading: true})
+    mockUseDocumentVersions.mockReturnValue({...loadedVersions, loading: true})
 
-// jest.mock('@sanity/base/preview', () => {
-//   const actualModule = jest.requireActual('@sanity/base/preview')
+    await renderDialog()
 
-//   const MockSanityPreview = jest.fn(({value}) => (
-//     <div data-testid="mock-preview">{JSON.stringify({value})}</div>
-//   ))
+    expect(await screen.findByTestId('loading-container')).toBeInTheDocument()
+    expect(screen.queryByTestId('confirm-button')).not.toBeInTheDocument()
+  })
 
-//   // partially mock the module
-//   return new Proxy(actualModule, {
-//     get: (target, property) => {
-//       switch (property) {
-//         case 'SanityPreview': {
-//           return MockSanityPreview
-//         }
-//         default: {
-//           return target[property]
-//         }
-//       }
-//     },
-//   })
-// })
+  it('hides confirm button when references loaded but versions still loading', async () => {
+    mockUseDocumentVersions.mockReturnValue({...loadedVersions, loading: true})
 
-// describe('ConfirmDeleteDialog', () => {
-//   it('loads referring documents and shows both internal and cross-dataset references', async () => {
-//     const listenQuery$ = documentStore.listenQuery() as Subject<any>
-//     const request$ = client.observable.request({}) as Subject<any>
+    await renderDialog()
 
-//     const {findByTestId, queryByTestId, queryByText} = render(
-//       <ThemeProvider theme={studioTheme}>
-//         <ToastProvider>
-//           <ConfirmDeleteDialog
-//             id="example-docment"
-//             onCancel={jest.fn()}
-//             onConfirm={jest.fn()}
-//             type="author"
-//             action="Unpublish"
-//           />
-//         </ToastProvider>
-//       </ThemeProvider>
-//     )
+    expect(await screen.findByTestId('loading-container')).toBeInTheDocument()
+    expect(screen.queryByTestId('confirm-button')).not.toBeInTheDocument()
+  })
 
-//     // assert the loading container shows up
-//     await findByTestId('loading-container')
+  it('hides confirm button when versions loaded but references still loading', async () => {
+    mockUseReferringDocuments.mockReturnValue({...loadedReferringDocuments, isLoading: true})
 
-//     act(() => {
-//       listenQuery$.next({
-//         totalCount: 2,
-//         references: [
-//           {_id: 'foo', _type: 'foo'},
-//           {_id: 'bar', _type: 'invalidType'},
-//         ],
-//       })
+    await renderDialog()
 
-//       request$.next({
-//         totalCount: 1,
-//         references: [
-//           {
-//             documentId: 'test-id',
-//             projectId: 'test-project',
-//             datasetName: 'test-dataset',
-//           },
-//         ],
-//       })
-//     })
+    expect(await screen.findByTestId('loading-container')).toBeInTheDocument()
+    expect(screen.queryByTestId('confirm-button')).not.toBeInTheDocument()
+  })
 
-//     // when the loading is finished then the confirm-delete-button is rendered
-//     await findByTestId('confirm-delete-button')
+  it('shows confirm button when both references and versions are loaded', async () => {
+    await renderDialog()
 
-//     const internalReferences = queryByTestId('internal-references')
-//     expect(internalReferences).toContainElement(queryByTestId('mock-preview'))
-//     expect(internalReferences).toContainElement(queryByText('Preview Unavailable'))
+    expect(await screen.findByTestId('confirm-button')).toBeInTheDocument()
+    expect(screen.queryByTestId('loading-container')).not.toBeInTheDocument()
+  })
 
-//     const crossDatasetReferences = queryByTestId('cross-dataset-references')
-//     expect(crossDatasetReferences).toContainElement(queryByText('1 document in another dataset'))
-//     expect(crossDatasetReferences).toContainElement(queryByText('Dataset: test-dataset'))
-//   })
+  it('passes empty array to onConfirm when versions is empty', async () => {
+    const onConfirm = vi.fn()
+    const user = userEvent.setup()
 
-//   it('shows a fallback dialog if an error occurs', async () => {
-//     const listenQuery$ = documentStore.listenQuery() as Subject<any>
+    await renderDialog({onConfirm})
 
-//     const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {
-//       // intentionally blank
-//     })
+    await user.click(screen.getByTestId('confirm-button'))
 
-//     const {findByTestId} = render(
-//       <ThemeProvider theme={studioTheme}>
-//         <ToastProvider>
-//           <ConfirmDeleteDialog
-//             id="example-docment"
-//             onCancel={jest.fn()}
-//             onConfirm={jest.fn()}
-//             type="author"
-//             action="Unpublish"
-//           />
-//         </ToastProvider>
-//       </ThemeProvider>
-//     )
+    expect(onConfirm).toHaveBeenCalledOnce()
+    expect(onConfirm).toHaveBeenCalledWith([])
+  })
 
-//     act(() => {
-//       listenQuery$.error(new Error('test error'))
-//     })
+  it('passes version ids to onConfirm when versions are available', async () => {
+    const versions = ['versions.r1.test-doc-id', 'versions.r2.test-doc-id']
+    mockUseDocumentVersions.mockReturnValue({data: versions, error: null, loading: false})
+    const onConfirm = vi.fn()
+    const user = userEvent.setup()
 
-//     await findByTestId('confirm-delete-error-dialog')
+    await renderDialog({onConfirm})
 
-//     expect(consoleErrorSpy).toHaveBeenCalledTimes(2)
+    await user.click(screen.getByTestId('confirm-button'))
 
-//     // Error: Uncaught [Error: test error]
-//     expect(consoleErrorSpy.mock.calls[0][0]).toContain('Error: Uncaught [Error: test error]')
-//     // The above error occurred in the <ConfirmDeleteDialog> component
-//     expect(consoleErrorSpy.mock.calls[1][0]).toContain('<ConfirmDeleteDialog>')
-
-//     consoleErrorSpy.mockRestore()
-//   })
-// })
+    expect(onConfirm).toHaveBeenCalledOnce()
+    expect(onConfirm).toHaveBeenCalledWith(versions)
+  })
+})

@@ -67,11 +67,11 @@ export function ConfirmDeleteDialog({
     datasetNames,
     hasUnknownDatasetNames,
   } = useReferringDocuments(id)
-  const documentTitle = <DocTitle document={useMemo(() => ({_id: id, _type: type}), [id, type])} />
-  const showConfirmButton = !isLoading
   const {data: documentVersions, loading: versionsLoading} = useDocumentVersions({
     documentId: getPublishedId(id),
   })
+  const documentTitle = <DocTitle document={useMemo(() => ({_id: id, _type: type}), [id, type])} />
+  const showConfirmButton = !isLoading && !versionsLoading
 
   const handleConfirm = useCallback(() => {
     onConfirm(documentVersions)
