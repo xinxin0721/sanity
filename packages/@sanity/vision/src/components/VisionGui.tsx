@@ -45,7 +45,11 @@ import {
 import {type VisionProps} from '../types'
 import {encodeQueryString} from '../util/encodeQueryString'
 import {getLocalStorage} from '../util/localStorage'
-import {parseApiQueryString, type ParsedApiQueryString} from '../util/parseApiQueryString'
+import {
+  buildRawParams,
+  parseApiQueryString,
+  type ParsedApiQueryString,
+} from '../util/parseApiQueryString'
 import {prefixApiVersion} from '../util/prefixApiVersion'
 import {validateApiVersion} from '../util/validateApiVersion'
 import {ParamsEditor, parseParams} from './ParamsEditor'
@@ -483,6 +487,19 @@ export function VisionGui(props: VisionGuiProps) {
       const qs = new URLSearchParams(urlQuery)
       const parts: ParsedApiQueryString = parseApiQueryString(qs)
       if (!parts) return null
+
+      // Warn about params that couldn't be parsed as JSON
+      const paramErrorNames = Object.keys(parts.paramErrors)
+      if (paramErrorNames.length > 0) {
+        const badNames = paramErrorNames.map((n) => `$${n}`).join(', ')
+        toast.push({
+          closable: true,
+          id: 'vision-paste-param-errors',
+          status: 'warning',
+          title: `Invalid JSON in parameter(s): ${badNames}. Fix in the params editor.`,
+        })
+      }
+
       let newApiVersion: string | undefined
       let newCustomApiVersion: string | false | undefined
 
@@ -517,7 +534,7 @@ export function VisionGui(props: VisionGuiProps) {
       return {
         query: parts.query,
         params: parts.params,
-        rawParams: JSON.stringify(parts.params, null, 2),
+        rawParams: buildRawParams(parts.params, parts.paramErrors),
         dataset: datasets.includes(usedDataset) ? usedDataset : dataset,
         apiVersion: newApiVersion || apiVersion,
         customApiVersion: newCustomApiVersion,
