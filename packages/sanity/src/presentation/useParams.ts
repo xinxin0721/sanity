@@ -163,10 +163,10 @@ export function useParams({
 
   const navigate = useCallback<PresentationNavigate>(
     (options) => {
-      const {state, params, replace = false} = options
+      const {state: rawState, params, replace = false} = options
 
-      // Force navigation to use published IDs only
-      if (state?.id) state.id = getPublishedId(state.id)
+      // Force navigation to use published IDs only, without mutating the caller's object
+      const state = rawState?.id ? {...rawState, id: getPublishedId(rawState.id)} : rawState
 
       // Get the current state and params
       const {current} = routerStateRef
