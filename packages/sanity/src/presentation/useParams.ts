@@ -165,9 +165,6 @@ export function useParams({
     (options) => {
       const {state, params, replace = false} = options
 
-      // Force navigation to use published IDs only
-      if (state?.id) state.id = getPublishedId(state.id)
-
       // Get the current state and params
       const {current} = routerStateRef
       const currentState = {
@@ -177,9 +174,11 @@ export function useParams({
       } satisfies PresentationStateParams
       const currentParams = Object.fromEntries(current._searchParams || []) as CombinedSearchParams
 
-      // If state is provided, replace the current state with the provided
-      // state, otherwise maintain the current state
-      const nextState = state || currentState
+      // If state is provided, create a new state with the published ID to
+      // avoid mutating the caller's object. Otherwise maintain the current state.
+      const nextState = state
+        ? {...state, ...(state.id ? {id: getPublishedId(state.id)} : {})}
+        : currentState
 
       // Different params need to be maintained under different conditions
       const maintainedParamKeys = [
