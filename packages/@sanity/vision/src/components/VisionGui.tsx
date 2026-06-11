@@ -45,7 +45,11 @@ import {
 import {type VisionProps} from '../types'
 import {encodeQueryString} from '../util/encodeQueryString'
 import {getLocalStorage} from '../util/localStorage'
-import {parseApiQueryString, type ParsedApiQueryString} from '../util/parseApiQueryString'
+import {
+  buildRawParams,
+  parseApiQueryString,
+  type ParsedApiQueryString,
+} from '../util/parseApiQueryString'
 import {prefixApiVersion} from '../util/prefixApiVersion'
 import {validateApiVersion} from '../util/validateApiVersion'
 import {ParamsEditor, parseParams} from './ParamsEditor'
@@ -514,10 +518,14 @@ export function VisionGui(props: VisionGuiProps) {
         })
       }
 
+      // Build rawParams from raw entries so invalid JSON values appear verbatim
+      // in the params editor, where the user can fix them.
+      const rawParams = buildRawParams(parts.rawParamEntries)
+
       return {
         query: parts.query,
         params: parts.params,
-        rawParams: JSON.stringify(parts.params, null, 2),
+        rawParams,
         dataset: datasets.includes(usedDataset) ? usedDataset : dataset,
         apiVersion: newApiVersion || apiVersion,
         customApiVersion: newCustomApiVersion,
