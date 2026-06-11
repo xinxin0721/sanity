@@ -1,5 +1,6 @@
-// Trailing '&' included so we can replace `#sid=foo&bar=baz` with `#bar=baz`
-const sidPattern = /sid=([^&]{20,})&?/
+// Requires `sid=` to be preceded by `#` (start of hash) or `&` (param separator)
+// so that similar param names like `xsid` or `mysid` don't match.
+const sidPattern = /(^#|&)sid=([^&]{20,})&?/
 
 function consumeSessionId(): string | undefined {
   // Are we in a browser-like environment?
@@ -10,17 +11,17 @@ function consumeSessionId(): string | undefined {
   // Does the hash contain a valid session ID?
   const hash = window.location.hash
 
-  // The first element will be the entire match, including `sid=` - we only care about
-  // the first _group_, being the actual _value_ of the parameter, thus the leading comma
-  const [, sidParam] = hash.match(sidPattern) || []
+  // The first group is the prefix (`#` or `&`), the second group is the actual value.
+  const [, , sidParam] = hash.match(sidPattern) || []
   if (!sidParam) {
     return undefined
   }
 
-  // Remove the parameter from the URL
-  const newHash = hash.replace(sidPattern, '')
+  // Remove the parameter from the URL, preserving the leading `#` when sid is the first hash param.
+  const newHash = hash.replace(sidPattern, '$1').replace(/^#&/, '#')
+  const finalHash = newHash === '#' ? '' : newHash
   const newUrl = new URL(window.location.href)
-  newUrl.hash = newHash.length > 1 ? newHash : ''
+  newUrl.hash = finalHash
   history.replaceState(null, '', newUrl)
 
   return sidParam

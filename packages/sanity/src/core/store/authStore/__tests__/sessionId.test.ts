@@ -52,4 +52,32 @@ describe('sessionId', () => {
     expect(getSessionId()).toBe('12345678901234567890')
     expect(replaceStateSpy).toHaveBeenCalled()
   })
+
+  it('does NOT match when param name is "xsid" (prefix "x" before "sid")', async () => {
+    window.location.hash = '#xsid=12345678901234567890'
+
+    const {getHashSessionId: getSessionId} = await import('../sessionId')
+    expect(getSessionId()).toBeUndefined()
+  })
+
+  it('does NOT match when param name is "mysid"', async () => {
+    window.location.hash = '#mysid=12345678901234567890'
+
+    const {getHashSessionId: getSessionId} = await import('../sessionId')
+    expect(getSessionId()).toBeUndefined()
+  })
+
+  it('does NOT match when param name is "notoken"', async () => {
+    window.location.hash = '#notoken=12345678901234567890'
+
+    const {getHashSessionId: getSessionId} = await import('../sessionId')
+    expect(getSessionId()).toBeUndefined()
+  })
+
+  it('matches real sid even when "xsid" is also present', async () => {
+    window.location.hash = '#xsid=12345678901234567890&sid=12345678901234567890'
+
+    const {getHashSessionId: getSessionId} = await import('../sessionId')
+    expect(getSessionId()).toBe('12345678901234567890')
+  })
 })
