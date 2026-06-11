@@ -39,13 +39,13 @@ import {visionLocaleNamespace} from '../i18n'
 import {
   getActivePerspective,
   isSupportedPerspective,
-  isVirtualPerspective,
   type SupportedPerspective,
 } from '../perspectives'
 import {type VisionProps} from '../types'
 import {encodeQueryString} from '../util/encodeQueryString'
 import {getLocalStorage} from '../util/localStorage'
 import {parseApiQueryString, type ParsedApiQueryString} from '../util/parseApiQueryString'
+import {resolvePastedPerspective} from '../util/resolvePastedPerspective'
 import {prefixApiVersion} from '../util/prefixApiVersion'
 import {validateApiVersion} from '../util/validateApiVersion'
 import {ParamsEditor, parseParams} from './ParamsEditor'
@@ -495,17 +495,11 @@ export function VisionGui(props: VisionGuiProps) {
         }
       }
 
-      const newPerspective =
-        isSupportedPerspective(parts.options.perspective) &&
-        !isVirtualPerspective(parts.options.perspective)
-          ? parts.options.perspective
-          : undefined
+      const {perspective: newPerspective, isUnsupported} = resolvePastedPerspective(
+        parts.options.perspective,
+      )
 
-      if (
-        newPerspective &&
-        (!isSupportedPerspective(parts.options.perspective) ||
-          isVirtualPerspective(parts.options.perspective))
-      ) {
+      if (isUnsupported) {
         toast.push({
           closable: true,
           id: 'vision-paste-unsupported-perspective',
