@@ -43,7 +43,18 @@ export class InsertPatch {
         // This will only properly support single contiguous ranges
         const indicies = targetsToIndicies(targets, accessor)
         result = result.unsetIndices(indicies)
-        result = result.insertItemsAt(indicies[0], this.items)
+        let pos = indicies[0]
+        if (pos === undefined) {
+          // Empty range (e.g. scores[2:2]): insert at range start without deleting
+          for (const target of targets) {
+            if (target.isRange()) {
+              pos = target.expandRange().start
+              break
+            }
+          }
+          pos = pos ?? 0
+        }
+        result = result.insertItemsAt(pos, this.items)
         break
       }
       default: {

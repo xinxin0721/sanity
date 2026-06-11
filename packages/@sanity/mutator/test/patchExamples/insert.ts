@@ -113,6 +113,54 @@ const examples: PatchExample[] = [
       scores: [{a: 1}, {a: 'hello'}, {a: 3}],
     },
   },
+  {
+    name: 'Replace empty range inserts at position without deleting',
+    before: {
+      scores: [1, 2, 3, 4, 5],
+    },
+    patch: {
+      id: 'a',
+      insert: {
+        replace: 'scores[2:2]',
+        items: ['x'],
+      },
+    },
+    after: {
+      scores: [1, 2, 'x', 3, 4, 5],
+    },
+  },
+  {
+    name: 'Replace empty range at start inserts at beginning',
+    before: {
+      scores: [1, 2, 3, 4, 5],
+    },
+    patch: {
+      id: 'a',
+      insert: {
+        replace: 'scores[0:0]',
+        items: ['x'],
+      },
+    },
+    after: {
+      scores: ['x', 1, 2, 3, 4, 5],
+    },
+  },
+  {
+    name: 'Replace empty range at end inserts at end',
+    before: {
+      scores: [1, 2, 3, 4, 5],
+    },
+    patch: {
+      id: 'a',
+      insert: {
+        replace: 'scores[5:5]',
+        items: ['x'],
+      },
+    },
+    after: {
+      scores: [1, 2, 3, 4, 5, 'x'],
+    },
+  },
 ]
 
 export default examples
