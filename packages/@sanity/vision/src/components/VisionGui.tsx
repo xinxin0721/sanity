@@ -39,7 +39,7 @@ import {visionLocaleNamespace} from '../i18n'
 import {
   getActivePerspective,
   isSupportedPerspective,
-  isVirtualPerspective,
+  resolveUrlPerspective,
   type SupportedPerspective,
 } from '../perspectives'
 import {type VisionProps} from '../types'
@@ -495,17 +495,12 @@ export function VisionGui(props: VisionGuiProps) {
         }
       }
 
-      const newPerspective =
-        isSupportedPerspective(parts.options.perspective) &&
-        !isVirtualPerspective(parts.options.perspective)
-          ? parts.options.perspective
-          : undefined
+      const {perspective: resolvedPerspective, showWarning} = resolveUrlPerspective(
+        parts.options.perspective,
+        perspective,
+      )
 
-      if (
-        newPerspective &&
-        (!isSupportedPerspective(parts.options.perspective) ||
-          isVirtualPerspective(parts.options.perspective))
-      ) {
+      if (showWarning) {
         toast.push({
           closable: true,
           id: 'vision-paste-unsupported-perspective',
@@ -521,7 +516,7 @@ export function VisionGui(props: VisionGuiProps) {
         dataset: datasets.includes(usedDataset) ? usedDataset : dataset,
         apiVersion: newApiVersion || apiVersion,
         customApiVersion: newCustomApiVersion,
-        perspective: newPerspective || perspective,
+        perspective: resolvedPerspective,
         url: data,
       }
     },

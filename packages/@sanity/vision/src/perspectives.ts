@@ -41,6 +41,37 @@ export function hasPinnedPerspective({selectedPerspectiveName}: PerspectiveConte
   return typeof selectedPerspectiveName !== 'undefined'
 }
 
+/**
+ * Resolves a perspective value from a pasted URL into a concrete perspective
+ * that Vision can use for querying.
+ *
+ * - `drafts`, `published`, `raw` (non-virtual, supported) → used directly.
+ * - `pinnedRelease`, `scheduledDrafts` (virtual) → rejected; falls back to `raw`
+ *   and signals that a warning should be shown, since these are dynamic aliases
+ *   that depend on Studio state and cannot be meaningfully restored from a URL.
+ * - Unknown / unsupported values → silently falls back to the caller's current perspective.
+ * - `undefined` (no perspective in URL) → silently falls back to the caller's current perspective.
+ */
+export function resolveUrlPerspective(
+  urlPerspective: string | undefined,
+  currentPerspective: SupportedPerspective | undefined,
+): {perspective: SupportedPerspective | undefined; showWarning: boolean} {
+  if (urlPerspective === undefined) {
+    return {perspective: currentPerspective, showWarning: false}
+  }
+
+  if (isSupportedPerspective(urlPerspective) && !isVirtualPerspective(urlPerspective)) {
+    return {perspective: urlPerspective, showWarning: false}
+  }
+
+  if (isVirtualPerspective(urlPerspective)) {
+    return {perspective: 'raw', showWarning: true}
+  }
+
+  // Not a recognised perspective at all — keep current without warning
+  return {perspective: currentPerspective, showWarning: false}
+}
+
 export function getActivePerspective({
   visionPerspective,
   perspectiveStack,
